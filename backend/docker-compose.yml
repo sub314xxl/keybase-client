@@ -1,0 +1,43 @@
+services:
+    garage:
+        image: dxflrs/garage:v1.1.0
+        restart: unless-stopped
+        volumes:
+            - ./garage/data:/var/lib/garage
+            - ./garage/garage.toml:/etc/garage.toml:ro
+        ports:
+            - "3900:3900"
+            - "3909:3909"
+
+    pgpbase:
+        build:
+            context: .
+            args:
+                PGPBASE_REF: ${PGPBASE_REF:-main}
+        restart: unless-stopped
+        depends_on:
+            - garage
+        environment:
+            - TLS=${TLS:-1}
+            - BLOB_STORE=${BLOB_STORE:-s3://keybase-blobs/pgpbase}
+            - S3_ENDPOINT=${S3_ENDPOINT:-http://garage:3900}
+            - S3_REGION=${S3_REGION:-garage}
+            - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+            - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+            - CERT_HOSTS=${CERT_HOSTS:-}
+            - PUBLIC_HOST=${PUBLIC_HOST:-}
+        ports:
+            - "3000:3000"
+            - "7443:7443"
+            - "7444:7444"
+            - "9911:9911"
+            - "9913:9913"
+        volumes:
+            - pgpbase-state:/opt/pgpbase/state
+            - pgpbase-tls:/opt/pgpbase/tls
+            - pgpbase-logs:/opt/pgpbase/logs
+
+volumes:
+    pgpbase-state:
+    pgpbase-tls:
+    pgpbase-logs:
